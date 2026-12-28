@@ -5,8 +5,8 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.base import Base
 
-# Import each module's models here so autogenerate can see its tables, e.g.:
-# from app.modules.orders import models as orders_models  # noqa: F401
+# Import each module's models here so autogenerate can see its tables.
+from app.modules.generation import models as generation_models  # noqa: F401
 
 settings = get_settings()
 url = context.config.get_main_option("sqlalchemy.url") or settings.database_url
