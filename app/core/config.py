@@ -1,8 +1,9 @@
 """Application settings, loaded from environment variables and an optional .env file."""
 
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
+from fastapi import Depends, Request
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +22,10 @@ class Settings(BaseSettings):
     # Comma-free JSON list in env, e.g. CORS_ORIGINS='["http://localhost:3000"]'
     cors_origins: list[str] = []
 
+    database_url: str = "sqlite:///./app.db"
+
+    ai_provider: Literal["mock"] = "mock"
+
     @property
     def docs_enabled(self) -> bool:
         return self.environment != "production"
@@ -29,3 +34,11 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def get_app_settings(request: Request) -> Settings:
+    """Return the settings this app was created with, not the process-wide defaults."""
+    return request.app.state.settings
+
+
+SettingsDep = Annotated[Settings, Depends(get_app_settings)]

@@ -6,11 +6,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md alembic.ini ./
 COPY app ./app
 RUN pip install .
 
-RUN useradd --create-home appuser
+# appuser owns the workdir so the default SQLite database can be created there.
+RUN useradd --create-home appuser && chown appuser /app
 USER appuser
 
 EXPOSE 8000

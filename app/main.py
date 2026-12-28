@@ -1,20 +1,22 @@
 """FastAPI application factory and ASGI entrypoint."""
 
-from __future__ import annotations
-
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import create_engine
 
-from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
-from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
+from app.modules.generation.router import router as generation_router
+from app.modules.health.router import router as health_router
+from app.shared.exceptions import register_exception_handlers
 
 logger = logging.getLogger(__name__)
+
+ROUTERS = (health_router, generation_router)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -24,9 +26,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.info("Starting %s (%s)", settings.app_name, settings.environment)
-        # Open shared resources here (DB pools, HTTP clients, ...).
         yield
-        # Close them here.
+        app.state.engine.dispose()
         logger.info("Shutting down")
 
     app = FastAPI(
@@ -38,6 +39,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=f"{settings.api_v1_prefix}/openapi.json" if settings.docs_enabled else None,
     )
 
+    app.state.settings = settings
+    app.state.engine = create_engine(settings.database_url)  # connects lazily
+
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -48,7 +52,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     register_exception_handlers(app)
-    app.include_router(api_router, prefix=settings.api_v1_prefix)
+    for router in ROUTERS:
+        app.include_router(router, prefix=settings.api_v1_prefix)
     return app
 
 

@@ -2,10 +2,10 @@ from importlib.metadata import PackageNotFoundError, version
 
 from fastapi import APIRouter
 
-from app.api.deps import SettingsDep
-from app.schemas.health import HealthResponse
+from app.core.config import SettingsDep
+from app.modules.health.schemas import HealthResponse
 
-router = APIRouter()
+router = APIRouter(tags=["health"])
 
 
 def _app_version() -> str:
