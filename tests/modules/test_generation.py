@@ -49,11 +49,19 @@ def test_different_prompts_give_different_results(client: TestClient) -> None:
     assert first != second
 
 
-@pytest.mark.parametrize("max_tokens", [1, 1000])
-def test_max_tokens_limits_are_inclusive(client: TestClient, max_tokens: int) -> None:
-    resp = client.post(URL, json={"prompt": "hi", "max_tokens": max_tokens})
-    assert resp.status_code == 201
-    assert 1 <= len(resp.json()["result"].split()) <= max_tokens
+def test_max_tokens_limits_are_inclusive(client: TestClient) -> None:
+    shortest, longest = (
+        client.post(URL, json={"prompt": "hi", "max_tokens": n}) for n in (1, 1000)
+    )
+    assert shortest.status_code == longest.status_code == 201
+    assert shortest.json()["result"] == "[mock:8f434346]"
+    # The mock's whole text: a limit longer than it neither pads nor cuts.
+    assert longest.json()["result"] == (
+        "[mock:8f434346] In short, consistency tends to beat intensity over time. "
+        "Breaking the problem into steps keeps it manageable. "
+        "Breaking the problem into steps keeps it manageable. "
+        "Feedback from real use is the best guide for what to change."
+    )
 
 
 @pytest.mark.parametrize(
@@ -131,3 +139,14 @@ def test_unknown_generation_returns_404(client: TestClient, generation_id: str) 
     resp = client.get(f"{URL}/{generation_id}")
     assert resp.status_code == 404
     assert resp.json() == {"error": {"code": "not_found", "message": "Generation not found"}}
+
+
+def test_database_error_does_not_log_the_prompt(
+    app: FastAPI, caplog: pytest.LogCaptureFixture
+) -> None:
+    Generation.__table__.drop(app.state.engine)
+    with TestClient(app, raise_server_exceptions=False) as client:
+        resp = client.post(URL, json={"prompt": "private text", "max_tokens": 5})
+    assert resp.status_code == 500
+    assert "no such table" in caplog.text
+    assert "private text" not in caplog.text

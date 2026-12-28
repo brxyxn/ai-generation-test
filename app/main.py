@@ -40,7 +40,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.state.settings = settings
-    app.state.engine = create_engine(settings.database_url)  # connects lazily
+    # Connects lazily. Errors must not put stored user text, such as prompts, in the logs.
+    app.state.engine = create_engine(settings.database_url, hide_parameters=True)
 
     if settings.cors_origins:
         app.add_middleware(
