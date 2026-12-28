@@ -1,6 +1,6 @@
 # Create a generation: design
 
-Status: awaiting approval
+Status: approved
 
 ## Intent
 
@@ -8,7 +8,7 @@ Clients send a prompt and a token limit, and get back a stored generation with a
 
 ## Contract
 
-`POST /api/v1/generations`
+`POST /generations`
 
 | Request field | Rule |
 |---|---|
@@ -31,7 +31,7 @@ Both 201 bodies contain `id`, `status`, `prompt`, `result` and `max_tokens`. The
 
 ## Design
 
-- **Provider:** `AIProvider.generate(prompt, max_tokens)` becomes a sync method. Providers raise `ProviderError` when generation fails. The mock stays deterministic and counts one whitespace-separated word as one token.
+- **Provider:** `AIProvider.generate(prompt, max_tokens)` becomes a sync method. Providers raise `ProviderError` when generation fails for any reason, such as an outage or running out of credits. The mock stays deterministic and counts one whitespace-separated word as one token.
 - **Model:** a `generations` table with `id` (primary key), `status`, `prompt`, `result` (nullable), `max_tokens` and `created_at`.
 - **Service:** creates the ID (`gen_` plus a random UUID in hex), calls the provider, and saves one row as `completed` or `failed`. It logs provider failures and owns the commit.
 - **Router:** a `def` endpoint that returns 201.
