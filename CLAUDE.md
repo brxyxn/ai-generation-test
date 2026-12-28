@@ -54,7 +54,7 @@ Layering rules:
 - `router → service → repository/models`. Routers hold no business logic. Services don't import FastAPI request/response types.
 - A module must not import another module's internals (models, repository). If domains need to interact, go through the other module's service or move the shared piece into `shared/`.
 - `shared/` and `core/` never import from `modules/`. In `db/`, only `migrations/env.py` may, to register models.
-- Services and routers depend on the `AIProvider` protocol (`modules/generation/providers.py`), never on a concrete provider. To add one, implement the protocol, extend the `ai_provider` setting's `Literal`, and add a case to `get_ai_provider`.
+- Services and routers depend on the `AIProvider` protocol (`modules/generation/providers.py`), never on a concrete provider. To add one, implement the protocol, extend the `ai_provider` setting's `Literal`, and add a case to `get_ai_provider`. Providers raise `ProviderError` when generation fails; the service stores it as a `failed` generation.
 - Errors: raise an `AppError` subclass from `shared/exceptions.py`, not `HTTPException`. Handlers render them as `{"error": {"code", "message"}}`. Request validation errors keep FastAPI's default 422 shape.
 
 ### Adding a module

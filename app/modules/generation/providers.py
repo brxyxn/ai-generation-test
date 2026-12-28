@@ -4,6 +4,10 @@ import hashlib
 from typing import Protocol
 
 
+class ProviderError(Exception):
+    """Providers raise this when generation fails, whatever the reason."""
+
+
 class AIProvider(Protocol):
     def generate(self, prompt: str, max_tokens: int) -> str: ...
 

@@ -2,9 +2,9 @@
 
 | Requirement | Status |
 |-------------|--------|
-| A. Create a generation | Planned, not started |
+| A. Create a generation | Done |
 | B. Retrieve a generation | Planned, not started; depends on A |
-| C. Mock AI provider | Met by the current code; A changes its interface |
+| C. Mock AI provider | Done |
 
 ## A. Create a generation
 

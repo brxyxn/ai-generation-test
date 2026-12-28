@@ -4,7 +4,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.modules.generation.dependencies import get_ai_provider
 from app.modules.generation.models import Generation
+from app.modules.generation.providers import ProviderError
 
 URL = "/generations"
 
@@ -72,4 +74,37 @@ def test_invalid_requests_are_rejected_and_not_stored(
     app: FastAPI, client: TestClient, body: dict
 ) -> None:
     assert client.post(URL, json=body).status_code == 422
+    assert count_generations(app) == 0
+
+
+class FailingProvider:
+    def __init__(self, error: Exception) -> None:
+        self._error = error
+
+    def generate(self, prompt: str, max_tokens: int) -> str:
+        raise self._error
+
+
+def test_provider_failure_is_stored(app: FastAPI, client: TestClient) -> None:
+    app.dependency_overrides[get_ai_provider] = lambda: FailingProvider(ProviderError("down"))
+    resp = client.post(URL, json={"prompt": "hi", "max_tokens": 5})
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body == {
+        "id": body["id"],
+        "status": "failed",
+        "prompt": "hi",
+        "result": None,
+        "max_tokens": 5,
+    }
+    with Session(app.state.engine) as session:
+        stored = session.get(Generation, body["id"])
+        assert {field: getattr(stored, field) for field in body} == body
+
+
+def test_unexpected_error_returns_500_and_is_not_stored(app: FastAPI) -> None:
+    app.dependency_overrides[get_ai_provider] = lambda: FailingProvider(RuntimeError("bug"))
+    with TestClient(app, raise_server_exceptions=False) as client:
+        resp = client.post(URL, json={"prompt": "hi", "max_tokens": 5})
+    assert resp.status_code == 500
     assert count_generations(app) == 0
