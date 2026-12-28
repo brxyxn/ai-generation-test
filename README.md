@@ -24,10 +24,10 @@ make migrate          # create the database tables
 
 ## API
 
-| Endpoint            | Description                                              |
-|---------------------|----------------------------------------------------------|
-| `GET /health`       | Health check                                             |
-| `POST /generations` | Generate text from `{"prompt": "...", "max_words": 100}` |
+| Endpoint            | Description                                                         |
+|---------------------|---------------------------------------------------------------------|
+| `GET /health`       | Health check                                                        |
+| `POST /generations` | Generate and store text from `{"prompt": "...", "max_tokens": 100}` |
 
 Interactive docs are at `/docs` outside production.
 

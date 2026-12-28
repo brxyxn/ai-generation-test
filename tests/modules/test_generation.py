@@ -1,26 +1,75 @@
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.modules.generation.models import Generation
 
 URL = "/generations"
 
 
-def test_generation_is_deterministic(client: TestClient) -> None:
-    resp = client.post(URL, json={"prompt": "Write a haiku", "max_words": 8})
-    assert resp.status_code == 200
+def count_generations(app: FastAPI) -> int:
+    with Session(app.state.engine) as session:
+        return session.scalar(select(func.count()).select_from(Generation))
+
+
+def test_generation_is_returned_and_stored(app: FastAPI, client: TestClient) -> None:
+    resp = client.post(URL, json={"prompt": "  Write a haiku\n", "max_tokens": 8})
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body["id"].startswith("gen_")
     # Exact text on purpose: it must not vary between runs, processes or Python versions.
-    assert resp.json() == {
-        "text": "[mock:75cc44df] A simple example often explains more than",
-        "provider": "mock",
+    assert body == {
+        "id": body["id"],
+        "status": "completed",
+        "prompt": "Write a haiku",
+        "result": "[mock:75cc44df] A simple example often explains more than",
+        "max_tokens": 8,
     }
+    with Session(app.state.engine) as session:
+        stored = session.get(Generation, body["id"])
+        assert {field: getattr(stored, field) for field in body} == body
+        assert stored.created_at is not None
 
 
-def test_different_prompts_give_different_text(client: TestClient) -> None:
-    first, second = (client.post(URL, json={"prompt": p}).json()["text"] for p in ("a", "b"))
+def test_same_input_gives_same_result_with_new_id(client: TestClient) -> None:
+    payload = {"prompt": "Write a haiku", "max_tokens": 50}
+    first, second = (client.post(URL, json=payload).json() for _ in range(2))
+    assert first["result"] == second["result"]
+    assert first["id"] != second["id"]
+
+
+def test_different_prompts_give_different_results(client: TestClient) -> None:
+    first, second = (
+        client.post(URL, json={"prompt": p, "max_tokens": 50}).json()["result"] for p in ("a", "b")
+    )
     assert first != second
 
 
+@pytest.mark.parametrize("max_tokens", [1, 1000])
+def test_max_tokens_limits_are_inclusive(client: TestClient, max_tokens: int) -> None:
+    resp = client.post(URL, json={"prompt": "hi", "max_tokens": max_tokens})
+    assert resp.status_code == 201
+    assert 1 <= len(resp.json()["result"].split()) <= max_tokens
+
+
 @pytest.mark.parametrize(
-    "body", [{}, {"prompt": "   "}, {"prompt": "x" * 10_001}, {"prompt": "hi", "max_words": 0}]
+    "body",
+    [
+        {"max_tokens": 5},
+        {"prompt": "", "max_tokens": 5},
+        {"prompt": " \n\t", "max_tokens": 5},
+        {"prompt": "x" * 10_001, "max_tokens": 5},
+        {"prompt": "hi"},
+        {"prompt": "hi", "max_tokens": 0},
+        {"prompt": "hi", "max_tokens": 1001},
+        {"prompt": "hi", "max_tokens": True},
+        {"prompt": "hi", "max_tokens": "5"},
+    ],
 )
-def test_invalid_requests_are_rejected(client: TestClient, body: dict) -> None:
+def test_invalid_requests_are_rejected_and_not_stored(
+    app: FastAPI, client: TestClient, body: dict
+) -> None:
     assert client.post(URL, json=body).status_code == 422
+    assert count_generations(app) == 0

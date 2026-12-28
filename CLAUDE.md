@@ -48,7 +48,7 @@ app/
 └── main.py      # app factory, lifespan, router registration
 ```
 
-Modules only contain the files they need: `health` is just a router and schemas, and `generation` is stateless, so it has no `models.py`.
+Modules only contain the files they need: `health` is just a router and schemas.
 
 Layering rules:
 - `router → service → repository/models`. Routers hold no business logic. Services don't import FastAPI request/response types.
@@ -67,7 +67,7 @@ Layering rules:
 - `create_app(settings)` in `app/main.py` is the factory; the module-level `app` is for uvicorn. Per-app resources (`settings`, `engine`) live on `app.state`, and dependencies read them from the request.
 - In request code use `SettingsDep`, not `get_settings()`. The latter returns process-wide settings and ignores what was passed to `create_app`.
 - List-valued env vars such as `CORS_ORIGINS` are JSON.
-- The database is sync SQLAlchemy, so endpoints and dependencies that use `SessionDep` must be `def`, not `async def`; otherwise they block the event loop. AI providers are async. Services own the commit. No module has models yet, so there are no migrations.
+- The database is sync SQLAlchemy, so endpoints and dependencies that use `SessionDep` must be `def`, not `async def`; otherwise they block the event loop. AI providers are sync too; revisit this when a real one is added. Services own the commit.
 
 The API has no authentication, by decision; don't add it unless asked.
 
