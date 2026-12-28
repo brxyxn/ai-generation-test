@@ -3,7 +3,7 @@
 | Requirement | Status |
 |-------------|--------|
 | A. Create a generation | Done |
-| B. Retrieve a generation | Planned, not started; depends on A |
+| B. Retrieve a generation | Done |
 | C. Mock AI provider | Done |
 
 ## A. Create a generation
@@ -28,18 +28,6 @@
   "max_tokens": 200
 }
 ```
-
-### Gap from today's code
-
-The endpoint exists, with a different contract.
-
-| | Today | Required |
-|---|---|---|
-| Limit | `max_words`, 1 to 1000, default 100 | `max_tokens`, 1 to 1000 |
-| Output | `text`, `provider` | `id`, `status`, `prompt`, `result`, `max_tokens` |
-| Prompt | Trimmed, not returned | Trimmed and returned |
-| ID | None | Unique per generation |
-| Storage | None | Saved in the database |
 
 ### Decisions
 

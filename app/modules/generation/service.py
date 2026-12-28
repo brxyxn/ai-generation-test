@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.modules.generation.models import Generation
 from app.modules.generation.providers import AIProvider, ProviderError
 from app.modules.generation.schemas import GenerationRequest
+from app.shared.exceptions import NotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -35,4 +36,10 @@ class GenerationService:
         )
         self._session.add(generation)
         self._session.commit()
+        return generation
+
+    def get(self, generation_id: str) -> Generation:
+        generation = self._session.get(Generation, generation_id)
+        if generation is None:
+            raise NotFoundError("Generation not found")
         return generation

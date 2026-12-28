@@ -108,3 +108,26 @@ def test_unexpected_error_returns_500_and_is_not_stored(app: FastAPI) -> None:
         resp = client.post(URL, json={"prompt": "hi", "max_tokens": 5})
     assert resp.status_code == 500
     assert count_generations(app) == 0
+
+
+def test_stored_generation_is_retrieved(client: TestClient) -> None:
+    created = client.post(URL, json={"prompt": "Write a haiku", "max_tokens": 8}).json()
+    resp = client.get(f"{URL}/{created['id']}")
+    assert resp.status_code == 200
+    assert resp.json() == created
+
+
+def test_failed_generation_is_retrieved(app: FastAPI, client: TestClient) -> None:
+    app.dependency_overrides[get_ai_provider] = lambda: FailingProvider(ProviderError("down"))
+    created = client.post(URL, json={"prompt": "hi", "max_tokens": 5}).json()
+    resp = client.get(f"{URL}/{created['id']}")
+    assert resp.status_code == 200
+    assert resp.json() == created
+    assert resp.json()["status"] == "failed"
+
+
+@pytest.mark.parametrize("generation_id", [f"gen_{'0' * 32}", "not-an-id"])
+def test_unknown_generation_returns_404(client: TestClient, generation_id: str) -> None:
+    resp = client.get(f"{URL}/{generation_id}")
+    assert resp.status_code == 404
+    assert resp.json() == {"error": {"code": "not_found", "message": "Generation not found"}}

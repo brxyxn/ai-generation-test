@@ -24,10 +24,11 @@ make migrate          # create the database tables
 
 ## API
 
-| Endpoint            | Description                                                         |
-|---------------------|---------------------------------------------------------------------|
-| `GET /health`       | Health check                                                        |
-| `POST /generations` | Generate and store text from `{"prompt": "...", "max_tokens": 100}` |
+| Endpoint                           | Description                                                         |
+|------------------------------------|---------------------------------------------------------------------|
+| `GET /health`                      | Health check                                                        |
+| `POST /generations`                | Generate and store text from `{"prompt": "...", "max_tokens": 100}` |
+| `GET /generations/{generation_id}` | Get a stored generation                                             |
 
 Interactive docs are at `/docs` outside production.
 
