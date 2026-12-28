@@ -1,7 +1,7 @@
 """Application settings, loaded from environment variables and an optional .env file."""
 
 from functools import lru_cache
-from typing import List, Literal
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     log_level: str = "INFO"
     # Comma-free JSON list in env, e.g. CORS_ORIGINS='["http://localhost:3000"]'
-    cors_origins: List[str] = []
+    cors_origins: list[str] = []
 
     @property
     def docs_enabled(self) -> bool:

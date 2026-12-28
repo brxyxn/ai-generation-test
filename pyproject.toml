@@ -3,7 +3,7 @@ name = "app"
 version = "0.1.0"
 description = "FastAPI backend"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.15"
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
@@ -31,8 +31,7 @@ addopts = "-ra -q"
 
 [tool.ruff]
 line-length = 100
-target-version = "py39"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "W"]
-ignore = ["UP007", "UP006", "UP035"]  # keep Optional/List for py3.9 + pydantic
