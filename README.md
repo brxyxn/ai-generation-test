@@ -51,4 +51,4 @@ docker build -t fastapi-backend .
 docker run --rm -p 8000:8000 --env-file .env fastapi-backend
 ```
 
-The container doesn't run migrations on startup. Run `alembic upgrade head` in it, and use a persistent `DATABASE_URL`: the default SQLite file disappears with the container.
+The container applies database migrations on startup. Use a persistent `DATABASE_URL`: the default SQLite file disappears with the container.

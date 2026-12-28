@@ -15,4 +15,5 @@ RUN useradd --create-home appuser && chown appuser /app
 USER appuser
 
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Apply migrations first; the server doesn't start if they fail. `exec` lets uvicorn get stop signals.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
