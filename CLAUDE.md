@@ -26,7 +26,7 @@ pytest tests/modules/test_health.py::test_health_ok    # one test
 pytest -k health                                   # by keyword
 ```
 
-Health check: `GET /api/v1/health`. Docs at `/docs` (disabled when `ENVIRONMENT=production`).
+Health check: `GET /health`. Docs at `/docs` (disabled when `ENVIRONMENT=production`).
 
 ## Architecture
 

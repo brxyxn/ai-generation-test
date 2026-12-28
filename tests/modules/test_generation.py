@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-URL = "/api/v1/generations"
+URL = "/generations"
 
 
 def test_generation_is_deterministic(client: TestClient) -> None:
