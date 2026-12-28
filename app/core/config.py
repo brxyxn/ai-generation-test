@@ -17,7 +17,6 @@ class Settings(BaseSettings):
     app_name: str = "FastAPI Backend"
     environment: Literal["local", "staging", "production"] = "local"
     debug: bool = False
-    api_v1_prefix: str = "/api/v1"
     log_level: str = "INFO"
     # Comma-free JSON list in env, e.g. CORS_ORIGINS='["http://localhost:3000"]'
     cors_origins: list[str] = []

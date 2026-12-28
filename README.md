@@ -24,10 +24,11 @@ make migrate          # create the database tables
 
 ## API
 
-| Endpoint                   | Description                                              |
-|----------------------------|----------------------------------------------------------|
-| `GET /api/v1/health`       | Health check                                             |
-| `POST /api/v1/generations` | Generate text from `{"prompt": "...", "max_words": 100}` |
+| Endpoint                           | Description                                                         |
+|------------------------------------|---------------------------------------------------------------------|
+| `GET /health`                      | Health check                                                        |
+| `POST /generations`                | Generate and store text from `{"prompt": "...", "max_tokens": 100}` |
+| `GET /generations/{generation_id}` | Get a stored generation                                             |
 
 Interactive docs are at `/docs` outside production.
 
@@ -50,4 +51,4 @@ docker build -t fastapi-backend .
 docker run --rm -p 8000:8000 --env-file .env fastapi-backend
 ```
 
-The container doesn't run migrations on startup. Run `alembic upgrade head` in it, and use a persistent `DATABASE_URL`: the default SQLite file disappears with the container.
+The container applies database migrations on startup. Use a persistent `DATABASE_URL`: the default SQLite file disappears with the container.

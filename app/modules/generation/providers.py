@@ -4,16 +4,19 @@ import hashlib
 from typing import Protocol
 
 
-class AIProvider(Protocol):
-    name: str
+class ProviderError(Exception):
+    """Providers raise this when generation fails, whatever the reason."""
 
-    async def generate(self, prompt: str, max_words: int) -> str: ...
+
+class AIProvider(Protocol):
+    def generate(self, prompt: str, max_tokens: int) -> str: ...
 
 
 class MockAIProvider:
-    """Offline provider: the same prompt and max_words always produce the same text."""
+    """Offline provider: the same prompt and max_tokens always produce the same text.
 
-    name = "mock"
+    One whitespace-separated word counts as one token.
+    """
 
     _SENTENCES = (
         "The main idea is to start small and refine as you learn.",
@@ -26,9 +29,9 @@ class MockAIProvider:
         "In short, consistency tends to beat intensity over time.",
     )
 
-    async def generate(self, prompt: str, max_words: int) -> str:
+    def generate(self, prompt: str, max_tokens: int) -> str:
         # A hash, unlike `hash()` or `random`, is stable across processes and Python versions.
         digest = hashlib.sha256(prompt.encode()).digest()
         sentences = [self._SENTENCES[byte % len(self._SENTENCES)] for byte in digest[:4]]
         text = f"[mock:{digest.hex()[:8]}] {' '.join(sentences)}"
-        return " ".join(text.split()[:max_words])
+        return " ".join(text.split()[:max_tokens])

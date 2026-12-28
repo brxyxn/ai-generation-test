@@ -36,11 +36,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
         docs_url="/docs" if settings.docs_enabled else None,
         redoc_url="/redoc" if settings.docs_enabled else None,
-        openapi_url=f"{settings.api_v1_prefix}/openapi.json" if settings.docs_enabled else None,
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
     )
 
     app.state.settings = settings
-    app.state.engine = create_engine(settings.database_url)  # connects lazily
+    # Connects lazily. Errors must not put stored user text, such as prompts, in the logs.
+    app.state.engine = create_engine(settings.database_url, hide_parameters=True)
 
     if settings.cors_origins:
         app.add_middleware(
@@ -53,7 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     for router in ROUTERS:
-        app.include_router(router, prefix=settings.api_v1_prefix)
+        app.include_router(router)
     return app
 
 

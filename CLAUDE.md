@@ -26,7 +26,7 @@ pytest tests/modules/test_health.py::test_health_ok    # one test
 pytest -k health                                   # by keyword
 ```
 
-Health check: `GET /api/v1/health`. Docs at `/docs` (disabled when `ENVIRONMENT=production`).
+Health check: `GET /health`. Docs at `/docs` (disabled when `ENVIRONMENT=production`).
 
 ## Architecture
 
@@ -48,13 +48,13 @@ app/
 └── main.py      # app factory, lifespan, router registration
 ```
 
-Modules only contain the files they need: `health` is just a router and schemas, and `generation` is stateless, so it has no `models.py`.
+Modules only contain the files they need: `health` is just a router and schemas.
 
 Layering rules:
 - `router → service → repository/models`. Routers hold no business logic. Services don't import FastAPI request/response types.
 - A module must not import another module's internals (models, repository). If domains need to interact, go through the other module's service or move the shared piece into `shared/`.
 - `shared/` and `core/` never import from `modules/`. In `db/`, only `migrations/env.py` may, to register models.
-- Services and routers depend on the `AIProvider` protocol (`modules/generation/providers.py`), never on a concrete provider. To add one, implement the protocol, extend the `ai_provider` setting's `Literal`, and add a case to `get_ai_provider`.
+- Services and routers depend on the `AIProvider` protocol (`modules/generation/providers.py`), never on a concrete provider. To add one, implement the protocol, extend the `ai_provider` setting's `Literal`, and add a case to `get_ai_provider`. Providers raise `ProviderError` when generation fails; the service stores it as a `failed` generation.
 - Errors: raise an `AppError` subclass from `shared/exceptions.py`, not `HTTPException`. Handlers render them as `{"error": {"code", "message"}}`. Request validation errors keep FastAPI's default 422 shape.
 
 ### Adding a module
@@ -67,7 +67,7 @@ Layering rules:
 - `create_app(settings)` in `app/main.py` is the factory; the module-level `app` is for uvicorn. Per-app resources (`settings`, `engine`) live on `app.state`, and dependencies read them from the request.
 - In request code use `SettingsDep`, not `get_settings()`. The latter returns process-wide settings and ignores what was passed to `create_app`.
 - List-valued env vars such as `CORS_ORIGINS` are JSON.
-- The database is sync SQLAlchemy, so endpoints and dependencies that use `SessionDep` must be `def`, not `async def`; otherwise they block the event loop. AI providers are async. Services own the commit. No module has models yet, so there are no migrations.
+- The database is sync SQLAlchemy, so endpoints and dependencies that use `SessionDep` must be `def`, not `async def`; otherwise they block the event loop. AI providers are sync too; revisit this when a real one is added. Services own the commit.
 
 The API has no authentication, by decision; don't add it unless asked.
 
